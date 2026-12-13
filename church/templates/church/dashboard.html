@@ -1,0 +1,33 @@
+{% extends "church/base.html" %}
+{% block title %}Messages{% endblock %}
+{% block content %}
+<h1>Messages</h1>
+<div class="stats">
+  <div class="stat"><b>{{ total }}</b>Total messages</div>
+  <div class="stat"><b>{{ new }}</b>Waiting for a reply</div>
+  <div class="stat"><b>{{ week }}</b>Received this week</div>
+</div>
+<form class="bar" method="get">
+  <input name="q" value="{{ q }}" placeholder="Search name, email or message">
+  <select name="status">
+    <option value="">All</option>
+    <option value="new" {% if status == "new" %}selected{% endif %}>Not replied</option>
+    <option value="replied" {% if status == "replied" %}selected{% endif %}>Replied</option>
+  </select>
+  <button class="btn" type="submit">Search</button>
+  <a class="btn ghost" href="{% url 'dash_export' %}">Download CSV</a>
+</form>
+<div class="wrap"><table>
+  <tr><th>Name</th><th>Email</th><th>Received</th><th>Status</th></tr>
+  {% for m in items %}
+  <tr>
+    <td><a href="{% url 'dash_detail' m.pk %}">{{ m.name }}</a></td>
+    <td>{{ m.email }}</td>
+    <td>{{ m.created|date:"d M Y, H:i" }}</td>
+    <td>{% if m.replied %}<span class="tag ok">Replied</span>{% else %}<span class="tag">New</span>{% endif %}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="4">No messages found.</td></tr>
+  {% endfor %}
+</table></div>
+{% endblock %}

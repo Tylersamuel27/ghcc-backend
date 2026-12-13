@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Dashboard{% endblock %} | GHCC</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--leaf:#3f8f6b;--deep:#1f5a43;--mist:#f2f9f5;--sage:#dcefe4;--ink:#26352d;--soft:#60756a;--line:#d6e8de}
+*{box-sizing:border-box;margin:0}
+body{font:400 1rem/1.6 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--mist)}
+header{display:flex;justify-content:space-between;align-items:center;padding:.8rem 1.5rem;background:#fff;border-bottom:1px solid var(--line)}
+.brand{font:700 1.1rem Fraunces,Georgia,serif;color:var(--deep);text-decoration:none}
+main{max-width:980px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+h1{font:700 1.7rem Fraunces,Georgia,serif;color:var(--deep);margin-bottom:1rem}
+a{color:var(--deep)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:1.5rem}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:1rem 1.2rem;color:var(--soft)}
+.stat b{display:block;font:700 2rem Fraunces,Georgia,serif;color:var(--leaf)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.4rem}
+.bar{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem}
+input,select{padding:.6rem .8rem;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+.btn{display:inline-block;background:var(--leaf);color:#fff;border:1px solid var(--leaf);border-radius:999px;padding:.55rem 1.2rem;font:600 .9rem Figtree,sans-serif;cursor:pointer;text-decoration:none}
+.btn.ghost{background:#fff;color:var(--deep)}
+.btn.red{background:#b0443d;border-color:#b0443d}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line)}
+th,td{text-align:left;padding:.7rem .9rem;border-bottom:1px solid var(--line);font-size:.93rem}
+th{color:var(--soft);font-weight:600}
+td a{font-weight:600;text-decoration:none}
+.tag{padding:.15rem .7rem;border-radius:999px;font-size:.8rem;font-weight:600;background:#fff2cf;color:#7a5b00}
+.tag.ok{background:var(--sage);color:var(--deep)}
+.msg{white-space:pre-wrap;margin:1rem 0}
+.row{display:flex;gap:.6rem;flex-wrap:wrap}
+</style>
+</head>
+<body>
+{% if user.is_authenticated %}
+<header>
+  <a class="brand" href="{% url 'dash_home' %}">GHCC Dashboard</a>
+  <form method="post" action="{% url 'dash_logout' %}">{% csrf_token %}<button class="btn ghost" type="submit">Log out</button></form>
+</header>
+{% endif %}
+<main>{% block content %}{% endblock %}</main>
+</body>
+</html>

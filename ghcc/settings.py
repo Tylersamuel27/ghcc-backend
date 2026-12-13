@@ -106,7 +106,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = "Africa/Lagos"
 
 USE_I18N = True
 
@@ -146,3 +146,11 @@ CORS_ALLOWED_ORIGINS = ["https://ghcc-website.netlify.app"]
 
 # Prints emails in the terminal (good for testing and for your presentation)
 DEFAULT_FROM_EMAIL = "Great House Christian Center <info@ghcc.org>"
+
+
+
+
+
+
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG

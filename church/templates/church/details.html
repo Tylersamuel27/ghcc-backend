@@ -1,0 +1,20 @@
+{% extends "church/base.html" %}
+{% block title %}{{ m.name }}{% endblock %}
+{% block content %}
+<p style="margin-bottom:1rem"><a href="{% url 'dash_home' %}">Back to messages</a></p>
+<h1>{{ m.name }}</h1>
+<div class="card">
+  <p>{{ m.email }} | {{ m.created|date:"d M Y, H:i" }} |
+    {% if m.replied %}<span class="tag ok">Replied</span>{% else %}<span class="tag">New</span>{% endif %}</p>
+  <p class="msg">{{ m.message }}</p>
+  <div class="row">
+    <a class="btn" href="mailto:{{ m.email }}?subject=Re: Your message to Great House Christian Center">Reply by email</a>
+    <form method="post" action="{% url 'dash_toggle' m.pk %}">{% csrf_token %}
+      <button class="btn ghost" type="submit">{% if m.replied %}Mark as not replied{% else %}Mark as replied{% endif %}</button>
+    </form>
+    <form method="post" action="{% url 'dash_delete' m.pk %}" onsubmit="return confirm('Delete this message for good?')">{% csrf_token %}
+      <button class="btn red" type="submit">Delete</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

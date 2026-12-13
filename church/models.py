@@ -5,6 +5,7 @@ class Message(models.Model):
     email = models.EmailField()
     message = models.TextField()
     created = models.DateTimeField(auto_now_add=True)
+    replied = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["-created"]

@@ -1,0 +1,11 @@
+{% extends "church/base.html" %}
+{% block title %}Staff login{% endblock %}
+{% block content %}
+<div class="card" style="max-width:380px;margin:3rem auto">
+  <h1>Staff login</h1>
+  <form method="post">{% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn" type="submit">Log in</button>
+  </form>
+</div>
+{% endblock %}
