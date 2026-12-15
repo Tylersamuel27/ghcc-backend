@@ -13,6 +13,7 @@
     <option value="">All</option>
     <option value="new" {% if status == "new" %}selected{% endif %}>Not replied</option>
     <option value="replied" {% if status == "replied" %}selected{% endif %}>Replied</option>
+    <option value="delete" {% if status == "delete" %}selected{% endif %}>Deletion suggested</option>
   </select>
   <button class="btn" type="submit">Search</button>
   <a class="btn ghost" href="{% url 'dash_export' %}">Download CSV</a>

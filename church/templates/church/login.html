@@ -3,6 +3,7 @@
 {% block content %}
 <div class="card" style="max-width:380px;margin:3rem auto">
   <h1>Staff login</h1>
+  <p style="color:var(--soft);font-size:.9rem;margin-bottom:.8rem">Activity on this dashboard is recorded.</p>
   <form method="post">{% csrf_token %}
     {{ form.as_p }}
     <button class="btn" type="submit">Log in</button>

@@ -7,14 +7,45 @@
   <p>{{ m.email }} | {{ m.created|date:"d M Y, H:i" }} |
     {% if m.replied %}<span class="tag ok">Replied</span>{% else %}<span class="tag">New</span>{% endif %}</p>
   <p class="msg">{{ m.message }}</p>
-  <div class="row">
-    <a class="btn" href="mailto:{{ m.email }}?subject=Re: Your message to Great House Christian Center">Reply by email</a>
-    <form method="post" action="{% url 'dash_toggle' m.pk %}">{% csrf_token %}
-      <button class="btn ghost" type="submit">{% if m.replied %}Mark as not replied{% else %}Mark as replied{% endif %}</button>
+  {% if m.delete_requested %}
+  <p><span class="tag">Deletion suggested</span> by {{ m.delete_requested_by.get_username|default:"a staff member" }}: {{ m.delete_reason|default:"no reason given" }}</p>
+  {% endif %}
+</div>
+
+<h1 style="font-size:1.2rem;margin:1.5rem 0 .6rem">Replies</h1>
+{% for r in m.replies.all %}
+<div class="card" style="margin-bottom:.8rem">
+  <p style="color:var(--soft);font-size:.85rem">{{ r.created|date:"d M Y, H:i" }} by {{ r.sender.get_username|default:"former staff" }} |
+    {% if r.sent %}Sent{% else %}Not sent{% endif %}</p>
+  <p class="msg">{{ r.body }}</p>
+</div>
+{% empty %}<p style="color:var(--soft)">No replies yet.</p>{% endfor %}
+
+<form method="post" action="{% url 'dash_reply' m.pk %}" class="card" style="margin:1rem 0">{% csrf_token %}
+  <label for="body"><strong>Write a reply</strong></label>
+  <textarea id="body" name="body" rows="5" required style="width:100%;margin:.6rem 0;padding:.7rem;border:1px solid var(--line);border-radius:10px;font:inherit"></textarea>
+  <button class="btn" type="submit">Send reply</button>
+</form>
+
+<div class="row">
+  <form method="post" action="{% url 'dash_toggle' m.pk %}">{% csrf_token %}
+    <button class="btn ghost" type="submit">{% if m.replied %}Mark as not replied{% else %}Mark as replied{% endif %}</button>
+  </form>
+
+  {% if user.is_superuser %}
+    {% if m.delete_requested %}
+    <form method="post" action="{% url 'dash_keep' m.pk %}">{% csrf_token %}
+      <button class="btn ghost" type="submit">Keep this message</button>
     </form>
+    {% endif %}
     <form method="post" action="{% url 'dash_delete' m.pk %}" onsubmit="return confirm('Delete this message for good?')">{% csrf_token %}
-      <button class="btn red" type="submit">Delete</button>
+      <button class="btn red" type="submit">{% if m.delete_requested %}Approve deletion{% else %}Delete{% endif %}</button>
     </form>
-  </div>
+  {% elif not m.delete_requested %}
+    <form method="post" action="{% url 'dash_suggest' m.pk %}">{% csrf_token %}
+      <input name="reason" placeholder="Reason (optional)" maxlength="200">
+      <button class="btn red" type="submit">Suggest deletion</button>
+    </form>
+  {% endif %}
 </div>
 {% endblock %}

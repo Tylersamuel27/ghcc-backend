@@ -41,6 +41,9 @@ td a{font-weight:600;text-decoration:none}
   <form method="post" action="{% url 'dash_logout' %}">{% csrf_token %}<button class="btn ghost" type="submit">Log out</button></form>
 </header>
 {% endif %}
-<main>{% block content %}{% endblock %}</main>
+<main>
+{% for note in messages %}<p class="card" style="margin-bottom:1rem">{{ note }}</p>{% endfor %}
+{% block content %}{% endblock %}
+</main>
 </body>
 </html>
