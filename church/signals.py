@@ -17,5 +17,5 @@ def on_logout(sender, request, user, **kwargs):
 
 @receiver(user_login_failed)
 def on_failed(sender, credentials, request=None, **kwargs):
-    if request is not None:
+    if request is not None and not request.path.startswith("/owner/"):
         log(request, "login_failed", f"tried username: {credentials.get('username', '')}")

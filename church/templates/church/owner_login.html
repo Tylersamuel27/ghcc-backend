@@ -1,0 +1,18 @@
+{% extends "church/base.html" %}
+{% block title %}Owner login{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Owner login</h1>
+  {% if locked %}
+    <p class="error">Too many wrong attempts. Please wait 15 minutes.</p>
+  {% else %}
+    <p class="note">This area is for the church owner only. Every attempt is recorded.</p>
+    {% if form.non_field_errors %}<div class="error">{{ form.non_field_errors.0 }}</div>{% endif %}
+    <form method="post">{% csrf_token %}
+      {% include "church/_field.html" with field=form.username %}
+      {% include "church/_password.html" with field=form.password %}
+      <button class="btn wide" type="submit">Log in</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

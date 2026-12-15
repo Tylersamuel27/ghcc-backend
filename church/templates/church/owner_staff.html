@@ -1,0 +1,18 @@
+{% extends "church/owner_base.html" %}
+{% block title %}Staff{% endblock %}
+{% block content %}
+<h1>Staff</h1>
+<div class="wrap"><table>
+  <tr><th>Name</th><th>Username</th><th>Department</th><th>Last login</th><th>Actions (7 days)</th><th>Status</th></tr>
+  {% for p in people %}
+  <tr>
+    <td><a href="{% url 'owner_staff_detail' p.pk %}">{{ p.profile.full_name|default:p.username }}</a></td>
+    <td>{{ p.username }}</td>
+    <td>{{ p.profile.department|default:"-" }}</td>
+    <td>{% if p.last_login %}{{ p.last_login|date:"d M Y, H:i" }}{% else %}Never{% endif %}</td>
+    <td>{{ p.week }}</td>
+    <td>{% if p.is_active %}<span class="tag ok">Active</span>{% else %}<span class="tag bad">Switched off</span>{% endif %}</td>
+  </tr>
+  {% empty %}<tr><td colspan="6">No staff accounts yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

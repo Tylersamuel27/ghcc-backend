@@ -1,0 +1,32 @@
+{% extends "church/owner_base.html" %}
+{% block title %}Activity{% endblock %}
+{% block content %}
+<h1>Activity history</h1>
+<form class="bar" method="get">
+  <input name="who" value="{{ f.who }}" placeholder="Username">
+  <select name="action">
+    <option value="">All actions</option>
+    {% for a in actions %}<option value="{{ a }}" {% if f.action == a %}selected{% endif %}>{{ a }}</option>{% endfor %}
+  </select>
+  <input type="date" name="start" value="{{ f.start }}" title="From">
+  <input type="date" name="end" value="{{ f.end }}" title="To">
+  <input name="q" value="{{ f.q }}" placeholder="Search detail">
+  <button class="btn" type="submit">Filter</button>
+  <a class="btn ghost" href="?{{ qstring }}&export=1">Download CSV</a>
+</form>
+<div class="wrap"><table>
+  <tr><th>Time</th><th>Who</th><th>Action</th><th>Detail</th><th>IP</th></tr>
+  {% for a in page %}
+  <tr>
+    <td>{{ a.created|date:"d M Y, H:i:s" }}</td><td>{{ a.username }}</td>
+    <td>{% if a.action in alerts %}<span class="tag bad">{{ a.action }}</span>{% else %}{{ a.action }}{% endif %}</td>
+    <td>{{ a.detail }}</td><td>{{ a.ip|default:"-" }}</td>
+  </tr>
+  {% empty %}<tr><td colspan="5">No activity found.</td></tr>{% endfor %}
+</table></div>
+<div class="pager">
+  {% if page.has_previous %}<a href="?{{ qstring }}&page={{ page.previous_page_number }}">Newer</a>{% endif %}
+  <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="?{{ qstring }}&page={{ page.next_page_number }}">Older</a>{% endif %}
+</div>
+{% endblock %}

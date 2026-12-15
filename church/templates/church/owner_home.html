@@ -1,0 +1,29 @@
+{% extends "church/owner_base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<h1>Overview</h1>
+<div class="stats">
+  <div class="stat"><b>{{ msgs_today }}</b>Messages today</div>
+  <div class="stat"><b>{{ replies_today }}</b>Replies sent today</div>
+  <div class="stat"><b>{{ waiting }}</b>Waiting for a reply</div>
+  <div class="stat"><b>{{ delete_requests }}</b>Deletion suggestions</div>
+  <div class="stat"><b>{{ active_today }}</b>Staff logged in today</div>
+  <div class="stat"><b>{{ staff_active }} / {{ staff_total }}</b>Staff accounts active</div>
+  <div class="stat"><b>{{ alerts_week }}</b>Security alerts this week</div>
+</div>
+<p class="row" style="margin-bottom:1rem">
+  <a class="btn ghost" href="{% url 'dash_home' %}?status=delete">Review deletion suggestions</a>
+  <a class="btn ghost" href="{% url 'owner_activity' %}">Full activity history</a>
+</p>
+<h2>Latest activity</h2>
+<div class="wrap"><table>
+  <tr><th>Time</th><th>Who</th><th>Action</th><th>Detail</th></tr>
+  {% for a in latest %}
+  <tr>
+    <td>{{ a.created|date:"d M, H:i" }}</td><td>{{ a.username }}</td>
+    <td>{% if a.action in alerts %}<span class="tag bad">{{ a.action }}</span>{% else %}{{ a.action }}{% endif %}</td>
+    <td>{{ a.detail }}</td>
+  </tr>
+  {% empty %}<tr><td colspan="4">Nothing yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

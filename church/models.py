@@ -43,3 +43,29 @@ class Activity(models.Model):
 
     class Meta:
         ordering = ["-created"]
+
+
+
+
+
+
+
+class StaffProfile(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
+    full_name = models.CharField(max_length=120)
+    phone = models.CharField(max_length=30, blank=True)
+    department = models.CharField(max_length=60, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.full_name or self.user.get_username()
+
+
+class SiteSetting(models.Model):
+    access_code_hash = models.CharField(max_length=200, blank=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    @classmethod
+    def get(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj

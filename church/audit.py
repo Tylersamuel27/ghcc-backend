@@ -1,3 +1,7 @@
+from datetime import timedelta
+
+from django.utils import timezone
+
 from .models import Activity
 
 
@@ -12,3 +16,11 @@ def log(request, action, detail="", user=None):
         user=user,
         username=user.get_username() if user else "(not logged in)",
         action=action, detail=detail[:300], ip=client_ip(request))
+
+
+def recent_failures(actions, ip=None, minutes=15):
+    since = timezone.now() - timedelta(minutes=minutes)
+    qs = Activity.objects.filter(action__in=actions, created__gte=since)
+    if ip:
+        qs = qs.filter(ip=ip)
+    return qs.count()

@@ -14,6 +14,7 @@ from django.views.decorators.http import require_POST
 
 from .audit import log
 from .models import Message, Reply
+from .accounts import signup
 
 staff = staff_member_required(login_url="/dashboard/login/")
 
@@ -163,4 +164,5 @@ urlpatterns = [
     path("message/<int:pk>/suggest-delete/", suggest_delete, name="dash_suggest"),
     path("message/<int:pk>/delete/", delete, name="dash_delete"),
     path("message/<int:pk>/keep/", keep, name="dash_keep"),
+    path("signup/", signup, name="dash_signup"),
 ]
