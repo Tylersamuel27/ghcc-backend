@@ -9,13 +9,14 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from .audit import client_ip, log, recent_failures
+from .audit import client_ip, emails_sent_today, log, recent_failures
 from .models import Message
 
 MAX_PER_IP_10_MIN = 3
 MAX_PER_IP_DAY = 10
 MAX_ALL_HOUR = 40
 MAX_AUTOREPLIES_PER_EMAIL_DAY = 2
+AUTOREPLY_DAILY_CAP = 300      # Gmail allows about 500 a day, so we stop well before
 
 
 def _note(request, detail):
@@ -62,22 +63,26 @@ def contact(request):
     Message.objects.create(name=name, email=email, message=text, ip=ip)
 
     if repeats < MAX_AUTOREPLIES_PER_EMAIL_DAY:           # stops the form being used to spam one inbox
-        try:
-            send_mail(
-                "We received your message - Great House Christian Center",
-                f"Dear {name},\n\n"
-                "Thank you for reaching out to Great House Christian Center (GHCC). "
-                "We have received your message and a member of our team will get back to you soon.\n\n"
-                "You are always welcome to join us:\n"
-                "Sundays 7:30 AM and 9:30 AM\n"
-                "Wednesdays 5:30 PM\n"
-                "Fridays 6:00 PM\n\n"
-                "God bless you.\n"
-                "The GHCC Family",
-                None,
-                [email],
-            )
-        except Exception as e:
-            print("EMAIL ERROR:", e)
+        if emails_sent_today() >= AUTOREPLY_DAILY_CAP:
+            _note(request, "daily email limit reached, auto-reply skipped")
+        else:
+            try:
+                send_mail(
+                    "We received your message - Great House Christian Center",
+                    f"Dear {name},\n\n"
+                    "Thank you for reaching out to Great House Christian Center (GHCC). "
+                    "We have received your message and a member of our team will get back to you soon.\n\n"
+                    "You are always welcome to join us:\n"
+                    "Sundays 7:30 AM and 9:30 AM\n"
+                    "Wednesdays 5:30 PM\n"
+                    "Fridays 6:00 PM\n\n"
+                    "God bless you.\n"
+                    "The GHCC Family",
+                    None,
+                    [email],
+                )
+                log(request, "autoreply_sent", f"to {email}")
+            except Exception as e:
+                log(request, "autoreply_failed", str(e)[:200])
 
     return JsonResponse({"ok": True})

@@ -6,8 +6,10 @@ from .models import Activity
 
 
 def client_ip(request):
+    # the last address in the list was added by the server's own proxy, so a visitor cannot fake it
     forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    return forwarded.split(",")[0].strip() or request.META.get("REMOTE_ADDR") or None
+    parts = [p.strip() for p in forwarded.split(",") if p.strip()]
+    return (parts[-1] if parts else request.META.get("REMOTE_ADDR")) or None
 
 
 def log(request, action, detail="", user=None):
@@ -26,3 +28,8 @@ def recent_failures(actions, ip=None, minutes=15, detail=None):
     if detail:
         qs = qs.filter(detail__iexact=detail)
     return qs.count()
+
+
+def emails_sent_today():
+    start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
+    return Activity.objects.filter(action__in=["autoreply_sent", "reply_sent"], created__gte=start).count()

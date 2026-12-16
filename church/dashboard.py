@@ -12,7 +12,7 @@ from django.urls import path
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .audit import client_ip, log, recent_failures
+from .audit import client_ip, emails_sent_today, log, recent_failures
 from .models import Message, Reply
 from .accounts import signup
 from functools import wraps
@@ -20,6 +20,8 @@ from functools import wraps
 from django.contrib.auth.views import redirect_to_login
 
 from .forms import StaffAuthForm
+
+EMAIL_HARD_CAP = 450
 
 
 def staff(view):
@@ -83,6 +85,9 @@ def reply(request, pk):
     body = request.POST.get("body", "").strip()
     if not body:
         flash.error(request, "Please write a reply first.")
+        return redirect("dash_detail", pk=pk)
+    if emails_sent_today() >= EMAIL_HARD_CAP:
+        flash.error(request, "The daily email limit has been reached. Please try again tomorrow.")
         return redirect("dash_detail", pk=pk)
     r = Reply(message=m, sender=request.user, body=body)
     try:

@@ -10,11 +10,20 @@
   <div class="stat"><b>{{ active_today }}</b>Staff logged in today</div>
   <div class="stat"><b>{{ staff_active }} / {{ staff_total }}</b>Staff accounts active</div>
   <div class="stat"><b>{{ alerts_week }}</b>Security alerts this week</div>
+  <div class="stat"><b>{{ emails_today }} / 450</b>Emails sent today</div>
 </div>
 <p class="row" style="margin-bottom:1rem">
   <a class="btn ghost" href="{% url 'dash_home' %}?status=delete">Review deletion suggestions</a>
   <a class="btn ghost" href="{% url 'owner_activity' %}">Full activity history</a>
 </p>
+
+
+<form method="post" action="{% url 'owner_backup' %}" style="margin-bottom:1rem">{% csrf_token %}
+  <button class="btn ghost" type="submit">Download database backup</button>
+</form>
+<p class="note">The backup holds every message, email address and account. Keep the file private.</p>
+
+
 <h2>Latest activity</h2>
 <div class="wrap"><table>
   <tr><th>Time</th><th>Who</th><th>Action</th><th>Detail</th></tr>

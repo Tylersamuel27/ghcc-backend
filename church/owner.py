@@ -1,5 +1,7 @@
 import csv
 import time
+import os
+import tempfile
 from datetime import date, timedelta
 from functools import wraps
 
@@ -15,18 +17,20 @@ from django.urls import path
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_http_methods
 
-from .audit import client_ip, log, recent_failures
+from .audit import client_ip, emails_sent_today, log, recent_failures
 from .codes import digest, make_code, normalize
 from .dashboard import _safe
 from .forms import OwnerLoginForm
 from .models import Activity, Invite, Message, Reply, StaffProfile
+from .dbcopy import copy_database
+
 
 User = get_user_model()
 IDLE_SECONDS = getattr(settings, "OWNER_IDLE_MINUTES", 15) * 60
 INVITE_DAYS = 7
 LOGIN_FAILS = ["owner_login_failed", "owner_area_denied"]
 SECURITY = ("login_failed", "login_code_failed", "login_blocked", "owner_login_failed",
-            "owner_area_denied", "signup_code_failed", "contact_blocked", "reply_failed")
+            "owner_area_denied", "signup_code_failed", "contact_blocked", "reply_failed","autoreply_failed")
 
 
 def staff_qs():
@@ -94,6 +98,7 @@ def home(request):
         "staff_active": staff.filter(is_active=True).count(),
         "active_today": staff.filter(last_login__gte=start).count(),
         "alerts_week": Activity.objects.filter(created__gte=week_ago, action__in=SECURITY).count(),
+        "emails_today": emails_sent_today(),
         "latest": Activity.objects.all()[:15],
         "alerts": SECURITY,
     })
@@ -224,9 +229,26 @@ def invites(request):
     })
 
 
+@owner_required
+@require_POST
+def backup_download(request):
+    tmp = tempfile.NamedTemporaryFile(suffix=".sqlite3", delete=False)
+    tmp.close()
+    try:
+        copy_database(tmp.name)
+        with open(tmp.name, "rb") as f:
+            data = f.read()
+    finally:
+        os.unlink(tmp.name)
+    log(request, "backup_downloaded")
+    response = HttpResponse(data, content_type="application/octet-stream")
+    response["Content-Disposition"] = f'attachment; filename="ghcc-{timezone.localtime():%Y%m%d}.sqlite3"'
+    return response
+
 urlpatterns = [
     path("", home, name="owner_home"),
     path("login/", owner_login, name="owner_login"),
+    path("backup/", backup_download, name="owner_backup"),
     path("logout/", owner_logout, name="owner_logout"),
     path("staff/", staff_list, name="owner_staff"),
     path("staff/<int:pk>/", staff_detail, name="owner_staff_detail"),
