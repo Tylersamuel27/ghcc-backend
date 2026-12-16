@@ -23,6 +23,7 @@ from .dashboard import _safe
 from .forms import OwnerLoginForm
 from .models import Activity, Invite, Message, Reply, StaffProfile
 from .dbcopy import copy_database
+from pathlib import Path
 
 
 User = get_user_model()
@@ -53,6 +54,19 @@ def owner_required(view):
     return wrapper
 
 
+def auto_backup():
+    folder = Path.home() / "backups"
+    folder.mkdir(exist_ok=True)
+    files = sorted(folder.glob("ghcc-*.sqlite3"))
+    if files and time.time() - files[-1].stat().st_mtime < 86400:
+        return
+    target = folder / time.strftime("ghcc-%Y%m%d-%H%M%S.sqlite3")
+    copy_database(target)
+    target.chmod(0o600)
+    for old in sorted(folder.glob("ghcc-*.sqlite3"))[:-14]:
+        old.unlink()
+
+
 @require_http_methods(["GET", "POST"])
 def owner_login(request):
     ip = client_ip(request)
@@ -69,6 +83,10 @@ def owner_login(request):
             request.session["owner_ok"] = True
             request.session["owner_last"] = time.time()
             log(request, "owner_login", user=user)
+            try:
+                auto_backup()
+            except Exception:
+                pass
             return redirect("owner_home")
         if user:
             log(request, "owner_area_denied", f"{name} tried the owner login", user=user)
