@@ -18,9 +18,11 @@ def log(request, action, detail="", user=None):
         action=action, detail=detail[:300], ip=client_ip(request))
 
 
-def recent_failures(actions, ip=None, minutes=15):
+def recent_failures(actions, ip=None, minutes=15, detail=None):
     since = timezone.now() - timedelta(minutes=minutes)
     qs = Activity.objects.filter(action__in=actions, created__gte=since)
     if ip:
         qs = qs.filter(ip=ip)
+    if detail:
+        qs = qs.filter(detail__iexact=detail)
     return qs.count()

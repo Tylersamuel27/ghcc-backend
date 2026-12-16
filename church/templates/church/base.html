@@ -52,18 +52,20 @@ td a{font-weight:600;text-decoration:none}
 </style>
 </head>
 <body>
+{% block topbar %}
 {% if user.is_authenticated %}
 <header>
   <a class="brand" href="{% block brandlink %}{% url 'dash_home' %}{% endblock %}">{% block brand %}GHCC Dashboard{% endblock %}</a>
   <div class="right">
     <nav>{% block nav %}
       <a href="{% url 'dash_home' %}">Messages</a>
-      {% if user.is_superuser %}<a href="{% url 'owner_home' %}">Owner area</a>{% endif %}
+      {% if user.is_superuser and request.session.owner_ok %}<a href="{% url 'owner_home' %}">Back to owner dashboard</a>{% endif %}
     {% endblock %}</nav>
     {% block logout %}<form method="post" action="{% url 'dash_logout' %}">{% csrf_token %}<button class="btn ghost" type="submit">Log out</button></form>{% endblock %}
   </div>
 </header>
 {% endif %}
+{% endblock %}
 <main>
 {% for note in messages %}<p class="card" style="margin-bottom:1rem">{{ note }}</p>{% endfor %}
 {% block content %}{% endblock %}

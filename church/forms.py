@@ -1,3 +1,11 @@
+from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.hashers import check_password
+
+from .audit import log
+from .codes import normalize
+
+
+
 import re
 
 from django import forms
@@ -26,7 +34,7 @@ class SignupForm(forms.Form):
     department = forms.ChoiceField(label="Department", choices=DEPARTMENTS)
     password1 = forms.CharField(label="Password", widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
     password2 = forms.CharField(label="Password again", widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
-    access_code = forms.CharField(label="Staff access code", widget=forms.PasswordInput(attrs={"autocomplete": "off"}))
+    access_code = forms.CharField(label="Invitation code", widget=forms.PasswordInput(attrs={"autocomplete": "off"}))
 
     def clean_phone(self):
         phone = self.cleaned_data["phone"].strip()
@@ -50,3 +58,22 @@ class SignupForm(forms.Form):
 class OwnerLoginForm(forms.Form):
     username = forms.CharField(label="Username", max_length=150)
     password = forms.CharField(label="Password", widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
+
+
+
+class StaffAuthForm(AuthenticationForm):
+    login_code = forms.CharField(required=False)
+
+    def clean(self):
+        cleaned = super().clean()
+        user = self.get_user()
+        if user is not None and not user.is_superuser:
+            profile = getattr(user, "profile", None)
+            code = normalize(self.cleaned_data.get("login_code", ""))
+            ok = bool(profile and profile.login_code_hash and code
+                      and check_password(code, profile.login_code_hash))
+            if not ok:
+                self.user_cache = None
+                log(self.request, "login_code_failed", f"tried username: {user.get_username()}")
+                raise forms.ValidationError("Wrong username, password or login code.", code="invalid_login")
+        return cleaned

@@ -13,6 +13,7 @@ class Message(models.Model):
     delete_requested_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True,
         on_delete=models.SET_NULL, related_name="+")
+    ip = models.GenericIPAddressField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created"]
@@ -55,6 +56,7 @@ class StaffProfile(models.Model):
     full_name = models.CharField(max_length=120)
     phone = models.CharField(max_length=30, blank=True)
     department = models.CharField(max_length=60, blank=True)
+    login_code_hash = models.CharField(max_length=200, blank=True)
     created = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -69,3 +71,31 @@ class SiteSetting(models.Model):
     def get(cls):
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
+
+
+
+class Invite(models.Model):
+    digest = models.CharField(max_length=64, unique=True)
+    label = models.CharField(max_length=120, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name="+")
+    created = models.DateTimeField(auto_now_add=True)
+    expires = models.DateTimeField()
+    revoked = models.BooleanField(default=False)
+    used_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                on_delete=models.SET_NULL, related_name="+")
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created"]
+
+    @property
+    def status(self):
+        from django.utils import timezone
+        if self.used_at:
+            return "used"
+        if self.revoked:
+            return "cancelled"
+        if self.expires <= timezone.now():
+            return "expired"
+        return "active"

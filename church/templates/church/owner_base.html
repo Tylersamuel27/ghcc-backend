@@ -5,7 +5,7 @@
   <a href="{% url 'owner_home' %}">Overview</a>
   <a href="{% url 'owner_staff' %}">Staff</a>
   <a href="{% url 'owner_activity' %}">Activity</a>
-  <a href="{% url 'owner_code' %}">Access code</a>
+  <a href="{% url 'owner_code' %}">Invites</a>
   <a href="{% url 'dash_home' %}">Messages</a>
 {% endblock %}
 {% block logout %}<form method="post" action="{% url 'owner_logout' %}">{% csrf_token %}<button class="btn ghost" type="submit">Log out</button></form>{% endblock %}

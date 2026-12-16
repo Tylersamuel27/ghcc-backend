@@ -2,7 +2,7 @@ import csv
 from datetime import timedelta
 
 from django.contrib import messages as flash
-from django.contrib.admin.views.decorators import staff_member_required
+
 from django.contrib.auth import views as auth_views
 from django.core.mail import send_mail
 from django.db.models import Q
@@ -12,11 +12,24 @@ from django.urls import path
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .audit import log
+from .audit import client_ip, log, recent_failures
 from .models import Message, Reply
 from .accounts import signup
+from functools import wraps
 
-staff = staff_member_required(login_url="/dashboard/login/")
+from django.contrib.auth.views import redirect_to_login
+
+from .forms import StaffAuthForm
+
+
+def staff(view):
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        u = request.user
+        if u.is_authenticated and u.is_active and u.is_staff and (u.is_superuser or request.session.get("staff_ok")):
+            return view(request, *args, **kwargs)
+        return redirect_to_login(request.get_full_path(), "/dashboard/login/")
+    return wrapper
 
 
 def owner_only(view):
@@ -153,9 +166,42 @@ def export(request):
     return response
 
 
+
+class StaffLoginView(auth_views.LoginView):
+    template_name = "church/login.html"
+    next_page = "/dashboard/"
+    form_class = StaffAuthForm
+
+    def post(self, request, *args, **kwargs):
+        name = request.POST.get("username", "").strip()
+        fails = ["login_failed", "login_code_failed"]
+        too_many_ip = recent_failures(fails, client_ip(request)) >= 5
+        too_many_name = bool(name) and recent_failures(
+            fails, detail=f"tried username: {name}") >= 10
+        if too_many_ip or too_many_name:
+            log(request, "login_blocked", f"username: {name}")
+            context = self.get_context_data(form=self.get_form())
+            context["locked"] = True
+            return self.render_to_response(context, status=429)
+        return super().post(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        self.request.session["staff_ok"] = True
+        return response
+
+
+def welcome(request):
+    code = request.session.pop("new_login_code", None)
+    if not code:
+        return redirect("dash_login")
+    return render(request, "church/welcome.html", {"code": code})
+
+
 urlpatterns = [
     path("", home, name="dash_home"),
-    path("login/", auth_views.LoginView.as_view(template_name="church/login.html", next_page="/dashboard/"), name="dash_login"),
+    path("login/", StaffLoginView.as_view(), name="dash_login"),
+    path("welcome/", welcome, name="dash_welcome"),
     path("logout/", auth_views.LogoutView.as_view(next_page="/dashboard/login/"), name="dash_logout"),
     path("export/", export, name="dash_export"),
     path("message/<int:pk>/", detail, name="dash_detail"),

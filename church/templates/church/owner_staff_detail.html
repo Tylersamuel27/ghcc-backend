@@ -16,6 +16,17 @@
   </form>
 </div>
 
+
+{% if new_code %}
+<div class="card" style="margin-top:1rem;border-color:var(--leaf)">
+  <p class="note" style="margin-bottom:.5rem">New login code for {{ person.username }}. It is shown only once, so give it to them now.</p>
+  <p style="font:700 1.8rem Fraunces,Georgia,serif;color:var(--deep);letter-spacing:.08em">{{ new_code }}</p>
+</div>
+{% endif %}
+<form method="post" action="{% url 'owner_staff_reset_code' person.pk %}" style="margin-top:1rem" onsubmit="return confirm('Issue a new login code? The old one stops working.')">{% csrf_token %}
+  <button class="btn ghost" type="submit">Issue a new login code</button>
+</form>
+
 <h2>Timeline</h2>
 <form class="bar" method="get">
   <label for="day">Day</label>

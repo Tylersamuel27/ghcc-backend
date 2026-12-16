@@ -3,6 +3,7 @@ import time
 from datetime import date, timedelta
 from functools import wraps
 
+from django.conf import settings
 from django.contrib import messages as flash
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.hashers import make_password
@@ -15,14 +16,17 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST, require_http_methods
 
 from .audit import client_ip, log, recent_failures
+from .codes import digest, make_code, normalize
 from .dashboard import _safe
 from .forms import OwnerLoginForm
-from .models import Activity, Message, Reply, SiteSetting
+from .models import Activity, Invite, Message, Reply, StaffProfile
 
 User = get_user_model()
-IDLE_SECONDS = 30 * 60
+IDLE_SECONDS = getattr(settings, "OWNER_IDLE_MINUTES", 15) * 60
+INVITE_DAYS = 7
 LOGIN_FAILS = ["owner_login_failed", "owner_area_denied"]
-SECURITY = ("login_failed", "owner_login_failed", "owner_area_denied", "signup_code_failed", "reply_failed")
+SECURITY = ("login_failed", "login_code_failed", "login_blocked", "owner_login_failed",
+            "owner_area_denied", "signup_code_failed", "contact_blocked", "reply_failed")
 
 
 def staff_qs():
@@ -38,7 +42,7 @@ def owner_required(view):
                 request.session["owner_last"] = time.time()
                 return view(request, *args, **kwargs)
             request.session.pop("owner_ok", None)
-            flash.info(request, "You were signed out of the owner area after 30 minutes of no activity.")
+            flash.info(request, "You were signed out of the owner area after a period of no activity.")
         elif user.is_authenticated and not user.is_superuser:
             log(request, "owner_area_denied", f"tried to open {request.path}")
         return redirect("owner_login")
@@ -53,6 +57,8 @@ def owner_login(request):
     form = OwnerLoginForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         name = form.cleaned_data["username"]
+        if recent_failures(["owner_login_failed"], detail=f"tried username: {name}") >= 10:
+            return render(request, "church/owner_login.html", {"locked": True}, status=429)
         user = authenticate(request, username=name, password=form.cleaned_data["password"])
         if user and user.is_superuser:
             login(request, user)
@@ -112,8 +118,13 @@ def staff_detail(request, pk):
             base = base.filter(created__date=date.fromisoformat(day))
         except ValueError:
             day = ""
+    shown = request.session.get("shown_code")
+    new_code = None
+    if shown and shown.get("pk") == pk:
+        new_code = shown["code"]
+        del request.session["shown_code"]
     return render(request, "church/owner_staff_detail.html", {
-        "person": person, "day": day, "total": base.count(),
+        "person": person, "day": day, "total": base.count(), "new_code": new_code,
         "summary": base.order_by().values("action").annotate(n=Count("id")).order_by("-n"),
         "events": base.order_by("created" if day else "-created")[:200],
         "alerts": SECURITY,
@@ -128,6 +139,19 @@ def staff_toggle(request, pk):
     person.save(update_fields=["is_active"])
     log(request, "staff_enabled" if person.is_active else "staff_disabled", person.get_username())
     flash.success(request, f"{person.get_username()} is now {'active' if person.is_active else 'switched off'}.")
+    return redirect("owner_staff_detail", pk=pk)
+
+
+@owner_required
+@require_POST
+def staff_reset_code(request, pk):
+    person = get_object_or_404(staff_qs(), pk=pk)
+    profile, _ = StaffProfile.objects.get_or_create(user=person, defaults={"full_name": person.get_username()})
+    code = make_code(2, 5)
+    profile.login_code_hash = make_password(normalize(code))
+    profile.save(update_fields=["login_code_hash"])
+    request.session["shown_code"] = {"pk": pk, "code": code}
+    log(request, "login_code_reset", person.get_username())
     return redirect("owner_staff_detail", pk=pk)
 
 
@@ -178,25 +202,26 @@ def activity(request):
 
 @owner_required
 @require_http_methods(["GET", "POST"])
-def access_code(request):
-    setting = SiteSetting.get()
+def invites(request):
     if request.method == "POST":
-        if request.POST.get("clear"):
-            setting.access_code_hash = ""
-            setting.save()
-            log(request, "access_code_cleared")
-            flash.success(request, "Sign-up is now closed.")
+        revoke = request.POST.get("revoke", "")
+        if revoke.isdigit():
+            if Invite.objects.filter(pk=int(revoke), used_at__isnull=True).update(revoked=True):
+                log(request, "invite_cancelled", f"invite {revoke}")
+                flash.success(request, "Invitation cancelled.")
             return redirect("owner_code")
-        code = request.POST.get("code", "").strip()
-        if len(code) < 8:
-            flash.error(request, "Please use at least 8 characters.")
-        else:
-            setting.access_code_hash = make_password(code)
-            setting.save()
-            log(request, "access_code_changed")
-            flash.success(request, "Staff access code saved. Share it only with your staff.")
-            return redirect("owner_code")
-    return render(request, "church/owner_code.html", {"is_set": bool(setting.access_code_hash)})
+        code = make_code(3, 4)
+        label = request.POST.get("label", "").strip()[:120]
+        Invite.objects.create(digest=digest(code), label=label, created_by=request.user,
+                              expires=timezone.now() + timedelta(days=INVITE_DAYS))
+        request.session["new_invite"] = code
+        log(request, "invite_created", label or "no label")
+        return redirect("owner_code")
+    return render(request, "church/owner_code.html", {
+        "new_code": request.session.pop("new_invite", None),
+        "invites": Invite.objects.select_related("used_by")[:50],
+        "days": INVITE_DAYS,
+    })
 
 
 urlpatterns = [
@@ -206,6 +231,7 @@ urlpatterns = [
     path("staff/", staff_list, name="owner_staff"),
     path("staff/<int:pk>/", staff_detail, name="owner_staff_detail"),
     path("staff/<int:pk>/toggle/", staff_toggle, name="owner_staff_toggle"),
+    path("staff/<int:pk>/login-code/", staff_reset_code, name="owner_staff_reset_code"),
     path("activity/", activity, name="owner_activity"),
-    path("access-code/", access_code, name="owner_code"),
+    path("invites/", invites, name="owner_code"),
 ]

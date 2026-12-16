@@ -1,0 +1,11 @@
+{% extends "church/base.html" %}
+{% block topbar %}{% endblock %}
+{% block title %}Account created{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Account created</h1>
+  <p class="note">This is your personal login code. You need it, with your username and password, every time you log in. It is shown only once, so write it down or take a screenshot now.</p>
+  <p style="font:700 2rem Fraunces,Georgia,serif;color:var(--deep);letter-spacing:.08em;text-align:center;margin:1.5rem 0">{{ code }}</p>
+  <a class="btn wide" href="{% url 'dash_login' %}" style="text-align:center">I have saved it, go to login</a>
+</div>
+{% endblock %}

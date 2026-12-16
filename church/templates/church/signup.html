@@ -1,4 +1,5 @@
 {% extends "church/base.html" %}
+{% block topbar %}{% endblock %}
 {% block title %}Staff sign-up{% endblock %}
 {% block content %}
 <div class="card narrow">
@@ -8,7 +9,7 @@
   {% elif locked %}
     <p class="error">Too many wrong access codes. Please wait 15 minutes and try again.</p>
   {% else %}
-    <p class="note">Create your staff account. You need the staff access code from the church owner. Activity on this dashboard is recorded.</p>
+    <p class="note">Create your staff account. You need a one-time invitation code from the church owner. Activity on this dashboard is recorded.</p>
     <form method="post">{% csrf_token %}
       {% include "church/_field.html" with field=form.full_name %}
       {% include "church/_field.html" with field=form.username %}
